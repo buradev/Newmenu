@@ -29,7 +29,7 @@ DEBUG = _env_bool("DEBUG", default=True)
 
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    for h in os.environ.get("ALLOWED_HOSTS", "*").split(",")
     if h.strip()
 ]
 if DEBUG and "*" not in ALLOWED_HOSTS:
@@ -40,6 +40,16 @@ CSRF_TRUSTED_ORIGINS = [
     for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
     if o.strip()
 ]
+for _default_origin in ("https://*.aletcloud.com", "https://*.onrender.com"):
+    if _default_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_default_origin)
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+if not DEBUG:
+    SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", default=True)
+    CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", default=True)
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", default=False)
 
 INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
@@ -89,11 +99,13 @@ WSGI_APPLICATION = "hotel_menu.wsgi.application"
 # Database: PostgreSQL via DATABASE_URL with local SQLite fallback
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 if DATABASE_URL:
+    _require_ssl = "render.com" in DATABASE_URL and "sslmode" not in DATABASE_URL
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
             conn_health_checks=True,
+            ssl_require=_require_ssl,
         )
     }
 else:
