@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Dashboard • የሰራተኞች መቆጣጠሪያ | {{ site_setting.display_name }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Playfair Display"', '"Noto Sans Ethiopic"', 'serif'],
+                        sans: ['Inter', '"Noto Sans Ethiopic"', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        .glass-header {
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(212, 165, 116, 0.18);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0f0f1a] text-[#f5f0eb] font-sans antialiased pb-14">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-40 glass-header">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                {% if site_setting.logo %}
+                <img src="{{ site_setting.logo.url }}" alt="Logo" class="w-9 h-9 rounded-full object-cover ring-1 ring-[#d4a574]/60 shrink-0" />
+                {% endif %}
+                <div class="min-w-0">
+                    <h1 class="font-display text-base sm:text-lg font-semibold text-[#f5f0eb] truncate">
+                        Today's Menu Manager • የዛሬ ሜኑ አስተዳደር
+                    </h1>
+                    <p class="text-[11px] text-[#b0a89e] truncate">
+                        {{ site_setting.display_name }} • Date: {{ today_date }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="refresh-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#1a1a2e] hover:bg-[#222240] border border-[#d4a574]/30 text-xs font-medium text-[#e8c9a0] transition">
+                    ↻ Refresh
+                </button>
+                <a href="{% url 'customer_menu' %}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#1a1a2e] hover:bg-[#222240] border border-[#d4a574]/20 text-xs font-medium text-[#f5f0eb] transition">
+                    Menu ↗
+                </a>
+                <a href="/admin/" class="px-3 py-1.5 rounded-lg bg-[#1a1a2e] hover:bg-[#222240] border border-[#d4a574]/20 text-xs font-medium text-[#f5f0eb] transition">
+                    Admin
+                </a>
+                <form method="post" action="{% url 'staff_logout' %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-400/30 text-xs font-medium text-red-200 transition">
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- Alert / Toast Banner -->
+        <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-xs font-medium border"></div>
+
+        <!-- Today's Specials Curator Summary Strip (0-5 items) -->
+        <section class="rounded-2xl bg-[#1a1a2e] border border-[#d4a574]/35 p-4 shadow-xl">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <div>
+                    <h2 class="font-display text-base font-semibold text-[#e8c9a0] flex items-center gap-1.5">
+                        <span>★</span>
+                        <span>Today's Specials Curator • የዛሬ ልዩ ምግቦች</span>
+                    </h2>
+                    <p class="text-xs text-[#b0a89e] mt-0.5">
+                        Featured at the top of the customer menu until changed. Up to {{ max_specials }} items.
+                    </p>
+                </div>
+                <span id="specials-count-badge" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-[#d4a574] text-[#0f0f1a]">
+                    0 / {{ max_specials }}
+                </span>
+            </div>
+
+            <div id="specials-chips" class="flex flex-wrap gap-2">
+                <!-- Quick-remove chips populated by JS -->
+            </div>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section class="flex flex-col sm:flex-row gap-2.5">
+            <input id="staff-search" type="search" placeholder="Search dishes (Amharic or English)…"
+                class="flex-1 px-4 py-2.5 rounded-xl bg-[#1a1a2e] border border-[#d4a574]/25 text-sm text-[#f5f0eb] placeholder-[#b0a89e] focus:outline-none focus:border-[#d4a574]" />
+            <select id="staff-category-filter"
+                class="px-3.5 py-2.5 rounded-xl bg-[#1a1a2e] border border-[#d4a574]/25 text-sm text-[#f5f0eb] focus:outline-none focus:border-[#d4a574]">
+                <option value="all">All Categories / ሁሉም</option>
+                <option value="breakfast">Breakfast / ቁርስ</option>
+                <option value="lunch">Lunch / ምሳ</option>
+                <option value="dinner">Dinner / እራት</option>
+                <option value="drinks">Drinks / መጠጦች</option>
+                <option value="desserts">Desserts / ጣፋጭ</option>
+            </select>
+        </section>
+
+        <!-- Active Menu Items List -->
+        <section class="space-y-3" aria-label="Active Menu Items">
+            <div class="flex items-center justify-between text-xs text-[#b0a89e]">
+                <span>Active Menu Items (Unavailable Today resets automatically tomorrow)</span>
+                <span id="staff-item-count"></span>
+            </div>
+
+            <div id="staff-items-list" class="space-y-2.5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </main>
+
+    {{ menu_items_data|json_script:"staff-menu-data" }}
+
+    <script>
+        (function () {
+            const MAX_SPECIALS = {{ max_specials }};
+            let items = JSON.parse(document.getElementById("staff-menu-data").textContent || "[]");
+
+            const specialsCountBadge = document.getElementById("specials-count-badge");
+            const specialsChips = document.getElementById("specials-chips");
+            const staffItemsList = document.getElementById("staff-items-list");
+            const staffItemCount = document.getElementById("staff-item-count");
+            const staffSearch = document.getElementById("staff-search");
+            const staffCategoryFilter = document.getElementById("staff-category-filter");
+            const refreshBtn = document.getElementById("refresh-btn");
+            const statusBanner = document.getElementById("status-banner");
+
+            let bannerTimer = null;
+
+            function getCookie(name) {
+                const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+                return match ? decodeURIComponent(match[2]) : "";
+            }
+
+            function escapeHtml(str) {
+                return String(str || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function showBanner(message, type = "info") {
+                clearTimeout(bannerTimer);
+                statusBanner.textContent = message;
+                statusBanner.className = type === "error"
+                    ? "rounded-xl px-4 py-3 text-xs font-medium border bg-red-950/80 border-red-400/40 text-red-200"
+                    : "rounded-xl px-4 py-3 text-xs font-medium border bg-[#2d6a4f]/35 border-[#2d6a4f] text-[#f5f0eb]";
+                statusBanner.classList.remove("hidden");
+                bannerTimer = setTimeout(() => {
+                    statusBanner.classList.add("hidden");
+                }, 4000);
+            }
+
+            async function patchAction(url, body = {}) {
+                const resp = await fetch(url, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken"),
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify(body),
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    throw new Error(data.detail || `Request failed (${resp.status})`);
+                }
+                return data;
+            }
+
+            async function refreshItems() {
+                refreshBtn.disabled = true;
+                refreshBtn.textContent = "Refreshing…";
+                try {
+                    const resp = await fetch("/api/menu/", { credentials: "same-origin" });
+                    if (!resp.ok) throw new Error("Failed to load menu items.");
+                    items = await resp.json();
+                    render();
+                    showBanner("Menu items refreshed.");
+                } catch (err) {
+                    showBanner(err.message, "error");
+                } finally {
+                    refreshBtn.disabled = false;
+                    refreshBtn.textContent = "↻ Refresh";
+                }
+            }
+
+            function updateItemInState(updated) {
+                const idx = items.findIndex((x) => x.id === updated.id);
+                if (idx >= 0) {
+                    items[idx] = updated;
+                }
+                render();
+            }
+
+            async function toggleUnavailableToday(id) {
+                try {
+                    const updated = await patchAction(`/api/menu/${id}/set-unavailable-today/`);
+                    updateItemInState(updated);
+                    showBanner(
+                        updated.is_unavailable_today
+                            ? `${updated.name} marked Unavailable Today.`
+                            : `${updated.name} is available again today.`
+                    );
+                } catch (err) {
+                    showBanner(err.message, "error");
+                }
+            }
+
+            async function toggleTodaysSpecial(id) {
+                try {
+                    const updated = await patchAction(`/api/menu/${id}/set-todays-special/`);
+                    updateItemInState(updated);
+                    showBanner(
+                        updated.is_todays_special
+                            ? `★ ${updated.name} added to Today's Specials.`
+                            : `${updated.name} removed from Today's Specials.`
+                    );
+                } catch (err) {
+                    showBanner(err.message, "error");
+                }
+            }
+
+            function renderSpecialsStrip() {
+                const specials = items.filter((item) => item.is_todays_special);
+                specialsCountBadge.textContent = `${specials.length} / ${MAX_SPECIALS}`;
+
+                if (specials.length === 0) {
+                    specialsChips.innerHTML = `<span class="text-xs text-[#b0a89e]">No specials selected. Carousel is hidden on customer menu.</span>`;
+                    return;
+                }
+
+                specialsChips.innerHTML = specials.map((item) => `
+                    <span class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full text-xs font-medium bg-[#0f0f1a] text-[#e8c9a0] border border-[#d4a574]/40">
+                        <span>★ ${escapeHtml(item.name_amharic ? `${item.name_amharic} / ${item.name}` : item.name)}</span>
+                        <button type="button" data-remove-special="${item.id}" aria-label="Remove ${escapeHtml(item.name)} from Today's Specials"
+                            class="w-5 h-5 rounded-full bg-[#222240] hover:bg-red-900/70 text-[#f5f0eb] flex items-center justify-center text-[11px] transition">
+                            ✕
+                        </button>
+                    </span>
+                `).join("");
+
+                specialsChips.querySelectorAll("[data-remove-special]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        toggleTodaysSpecial(Number(btn.dataset.removeSpecial));
+                    });
+                });
+            }
+
+            function renderItemsList() {
+                const q = staffSearch.value.trim().toLowerCase();
+                const cat = staffCategoryFilter.value;
+
+                const filtered = items.filter((item) => {
+                    if (cat !== "all" && item.category !== cat) return false;
+                    if (q) {
+                        const hay = `${item.name} ${item.name_amharic} ${item.description}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                });
+
+                staffItemCount.textContent = `${filtered.length} of ${items.length} active`;
+
+                if (filtered.length === 0) {
+                    staffItemsList.innerHTML = `
+                        <div class="rounded-2xl bg-[#1a1a2e] border border-[#d4a574]/20 p-6 text-center text-xs text-[#b0a89e]">
+                            No active menu items match your filter.
+                        </div>
+                    `;
+                    return;
+                }
+
+                staffItemsList.innerHTML = filtered.map((item) => {
+                    const catMeta = item.category_meta || {};
+                    const unavailBtnClass = item.is_unavailable_today
+                        ? "bg-red-950/80 text-red-200 border-red-400/50 hover:bg-red-900/80"
+                        : "bg-[#0f0f1a] text-[#b0a89e] border-[#d4a574]/25 hover:bg-[#222240] hover:text-[#f5f0eb]";
+
+                    const specialBtnClass = item.is_todays_special
+                        ? "bg-[#d4a574] text-[#0f0f1a] border-[#d4a574] font-semibold hover:bg-[#e8c9a0]"
+                        : "bg-[#0f0f1a] text-[#e8c9a0] border-[#d4a574]/30 hover:bg-[#222240]";
+
+                    return `
+                        <div class="rounded-2xl bg-[#1a1a2e] hover:bg-[#222240]/70 border border-[#d4a574]/20 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm">${escapeHtml(catMeta.emoji || item.category_emoji || "🍽️")}</span>
+                                    ${item.name_amharic ? `<span class="font-display text-sm font-semibold text-[#f5f0eb]">${escapeHtml(item.name_amharic)}</span>` : ""}
+                                    <span class="text-xs font-medium text-[#e8c9a0]">${escapeHtml(item.name)}</span>
+                                    ${item.is_unavailable_today ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/90 text-red-200 border border-red-400/40">Unavailable Today</span>` : ""}
+                                </div>
+                                <div class="mt-1 text-[11px] text-[#b0a89e] flex flex-wrap items-center gap-2">
+                                    <span>${escapeHtml(catMeta.en || item.category)}</span>
+                                    <span>•</span>
+                                    <span class="text-[#d4a574] font-medium">${Number(item.price).toLocaleString("en-US")} ETB</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-toggle-unavail="${item.id}"
+                                    class="px-3 py-1.5 rounded-xl text-xs border transition ${unavailBtnClass}">
+                                    ${item.is_unavailable_today ? "✕ Unavailable Today" : "Mark Unavailable Today"}
+                                </button>
+                                <button type="button" data-toggle-special="${item.id}"
+                                    class="px-3 py-1.5 rounded-xl text-xs border transition ${specialBtnClass}">
+                                    ${item.is_todays_special ? "★ Special" : "☆ Special"}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                staffItemsList.querySelectorAll("[data-toggle-unavail]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        toggleUnavailableToday(Number(btn.dataset.toggleUnavail));
+                    });
+                });
+                staffItemsList.querySelectorAll("[data-toggle-special]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        toggleTodaysSpecial(Number(btn.dataset.toggleSpecial));
+                    });
+                });
+            }
+
+            function render() {
+                renderSpecialsStrip();
+                renderItemsList();
+            }
+
+            staffSearch.addEventListener("input", renderItemsList);
+            staffCategoryFilter.addEventListener("change", renderItemsList);
+            refreshBtn.addEventListener("click", refreshItems);
+
+            render();
+        })();
+    </script>
+</body>
+</html>

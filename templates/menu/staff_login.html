@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Login • የሰራተኞች መግቢያ | {{ site_setting.display_name }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Playfair Display"', '"Noto Sans Ethiopic"', 'serif'],
+                        sans: ['Inter', '"Noto Sans Ethiopic"', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+</head>
+<body class="min-h-screen bg-[#0f0f1a] text-[#f5f0eb] flex items-center justify-center p-4 font-sans antialiased">
+    <div class="w-full max-w-md rounded-3xl bg-[#1a1a2e] border border-[#d4a574]/30 p-7 shadow-2xl">
+        <div class="text-center mb-6">
+            {% if site_setting.logo %}
+            <img src="{{ site_setting.logo.url }}" alt="Logo" class="w-16 h-16 mx-auto mb-3 rounded-full object-cover ring-2 ring-[#d4a574]/70" />
+            {% else %}
+            <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-[#222240] border border-[#d4a574]/40 flex items-center justify-center text-2xl">
+                🔐
+            </div>
+            {% endif %}
+            <p class="text-[11px] uppercase tracking-[0.16em] text-[#d4a574] font-semibold">
+                Staff Portal • የሰራተኞች መቆጣጠሪያ
+            </p>
+            <h1 class="font-display text-2xl font-semibold text-[#f5f0eb] mt-1">
+                Staff Sign In
+            </h1>
+            <p class="text-xs text-[#b0a89e] mt-1">
+                {{ site_setting.display_name }}
+            </p>
+        </div>
+
+        {% if error %}
+        <div class="mb-4 rounded-xl bg-red-950/70 border border-red-400/40 px-4 py-3 text-xs text-red-200">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'staff_login' %}" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}" />
+
+            <div>
+                <label for="username" class="block text-xs font-medium text-[#e8c9a0] mb-1.5">
+                    Username / የተጠቃሚ ስም
+                </label>
+                <input id="username" name="username" type="text" required autofocus autocomplete="username"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#d4a574]/25 text-sm text-[#f5f0eb] placeholder-[#b0a89e]/60 focus:outline-none focus:border-[#d4a574] focus:ring-1 focus:ring-[#d4a574]"
+                    placeholder="staff_username" />
+            </div>
+
+            <div>
+                <label for="password" class="block text-xs font-medium text-[#e8c9a0] mb-1.5">
+                    Password / የይለፍ ቃል
+                </label>
+                <input id="password" name="password" type="password" required autocomplete="current-password"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#0f0f1a] border border-[#d4a574]/25 text-sm text-[#f5f0eb] placeholder-[#b0a89e]/60 focus:outline-none focus:border-[#d4a574] focus:ring-1 focus:ring-[#d4a574]"
+                    placeholder="••••••••" />
+            </div>
+
+            <button type="submit"
+                class="w-full py-3 rounded-xl bg-[#d4a574] hover:bg-[#e8c9a0] text-[#0f0f1a] font-semibold text-sm transition shadow-lg">
+                Sign In to Staff Dashboard →
+            </button>
+        </form>
+
+        <div class="mt-6 pt-4 border-t border-[#d4a574]/15 flex items-center justify-between text-xs text-[#b0a89e]">
+            <a href="{% url 'customer_menu' %}" class="hover:text-[#e8c9a0] transition">
+                ← Customer Menu
+            </a>
+            <a href="/admin/" class="hover:text-[#e8c9a0] transition">
+                Django Admin
+            </a>
+        </div>
+    </div>
+</body>
+</html>
