@@ -16,12 +16,14 @@ class SiteSetting(models.Model):
     )
     logo = models.ImageField(
         upload_to="branding/",
+        max_length=500,
         blank=True,
         null=True,
         help_text="Optional rounded logo shown in the customer header and welcome splash.",
     )
     welcome_image = models.ImageField(
         upload_to="branding/",
+        max_length=500,
         blank=True,
         null=True,
         help_text="Optional full-screen 4-second welcome splash image on menu load.",
@@ -113,7 +115,7 @@ class MenuItem(models.Model):
         blank=True,
         help_text='Dietary tags such as ["vegan", "non_fasting", "gluten_free", "chef_special"]',
     )
-    image = models.ImageField(upload_to="menu_items/", blank=True, null=True)
+    image = models.ImageField(upload_to="menu_items/", max_length=500, blank=True, null=True)
     image_url = models.URLField(max_length=500, blank=True, default="")
     available = models.BooleanField(
         default=True,

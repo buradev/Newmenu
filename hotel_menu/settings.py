@@ -135,10 +135,14 @@ STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else 
 WHITENOISE_MANIFEST_STRICT = False
 
 # Media files (Cloudinary when configured, local filesystem fallback)
-CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "").strip()
-CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
-CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "").strip()
-CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
+def _clean_env(name: str) -> str:
+    return os.environ.get(name, "").strip().strip('"').strip("'")
+
+
+CLOUDINARY_URL = _clean_env("CLOUDINARY_URL")
+CLOUDINARY_CLOUD_NAME = _clean_env("CLOUDINARY_CLOUD_NAME")
+CLOUDINARY_API_KEY = _clean_env("CLOUDINARY_API_KEY")
+CLOUDINARY_API_SECRET = _clean_env("CLOUDINARY_API_SECRET")
 
 if CLOUDINARY_URL and not (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
     parsed = urlparse(CLOUDINARY_URL)
@@ -151,25 +155,57 @@ USE_CLOUDINARY = bool(
 )
 
 if USE_CLOUDINARY:
+    import cloudinary
+
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
         "API_SECRET": CLOUDINARY_API_SECRET,
+        "SECURE": True,
     }
+    cloudinary.config(
+        cloud_name=CLOUDINARY_CLOUD_NAME,
+        api_key=CLOUDINARY_API_KEY,
+        api_secret=CLOUDINARY_API_SECRET,
+        secure=True,
+    )
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+if not USE_CLOUDINARY:
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 STORAGES = {
     "default": {
         "BACKEND": (
-            "cloudinary_storage.storage.MediaCloudinaryStorage"
+            "menu.storage.SafeMediaCloudinaryStorage"
             if USE_CLOUDINARY
             else "django.core.files.storage.FileSystemStorage"
         ),
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "ERROR",
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
     },
 }
 

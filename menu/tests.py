@@ -203,3 +203,42 @@ class DigitalMenuTests(TestCase):
         change_page = self.client.get("/admin/menu/sitesetting/1/change/")
         self.assertEqual(change_page.status_code, 200)
         self.assertContains(change_page, "custom_restaurant_name")
+
+    def test_admin_image_uploads_with_long_filenames(self):
+        self.client.force_login(self.staff_user)
+        long_name = ("long_image_filename_" * 7) + ".png"
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                setting = SiteSetting.get_solo()
+                site_resp = self.client.post(
+                    f"/admin/menu/sitesetting/{setting.pk}/change/",
+                    {
+                        "custom_restaurant_name": "Addis Grand",
+                        "welcome_image": make_test_png(long_name),
+                    },
+                )
+                self.assertEqual(site_resp.status_code, 302)
+                setting.refresh_from_db()
+                self.assertTrue(bool(setting.welcome_image))
+
+                item = self.items[0]
+                item_resp = self.client.post(
+                    f"/admin/menu/menuitem/{item.pk}/change/",
+                    {
+                        "name": item.name,
+                        "name_amharic": item.name_amharic,
+                        "description": item.description,
+                        "description_amharic": item.description_amharic,
+                        "price": str(item.price),
+                        "category": item.category,
+                        "tags": "[]",
+                        "image": make_test_png(long_name),
+                        "image_url": "",
+                        "available": "on",
+                        "sort_order": str(item.sort_order),
+                    },
+                )
+                self.assertEqual(item_resp.status_code, 302)
+                item.refresh_from_db()
+                self.assertTrue(bool(item.image))
