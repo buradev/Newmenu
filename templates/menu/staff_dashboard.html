@@ -97,6 +97,38 @@
             </div>
         </section>
 
+        <!-- Menu QR Code Generator -->
+        <section class="rounded-2xl bg-[#1a1a2e] border border-[#d4a574]/35 p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0 w-full sm:w-auto">
+                <div class="p-2 rounded-xl bg-white shrink-0 shadow-md">
+                    <img id="menu-qr-img" src="{% url 'staff_menu_qr' %}" alt="Customer Menu QR Code" class="w-24 h-24 object-contain block" />
+                </div>
+                <div class="min-w-0">
+                    <h2 class="font-display text-base font-semibold text-[#e8c9a0]">
+                        Menu QR Code • የሜኑ QR ኮድ
+                    </h2>
+                    <p class="text-xs text-[#b0a89e] mt-0.5">
+                        Scan to open the live customer menu on any phone.
+                    </p>
+                    <p id="menu-qr-url" class="text-[11px] text-[#d4a574] mt-1.5 truncate">
+                        {{ menu_url }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                <button id="copy-qr-url-btn" type="button" class="px-3 py-2 rounded-xl bg-[#0f0f1a] hover:bg-[#222240] border border-[#d4a574]/30 text-xs font-medium text-[#f5f0eb] transition">
+                    Copy Link
+                </button>
+                <a href="{% url 'staff_menu_qr' %}?download=1" class="px-3 py-2 rounded-xl bg-[#d4a574] hover:bg-[#e8c9a0] text-[#0f0f1a] text-xs font-semibold transition">
+                    Download PNG
+                </a>
+                <button id="print-qr-btn" type="button" class="px-3 py-2 rounded-xl bg-[#222240] hover:bg-[#2d2d52] border border-[#d4a574]/30 text-xs font-medium text-[#e8c9a0] transition">
+                    Print QR
+                </button>
+            </div>
+        </section>
+
         <!-- Search & Filter Bar -->
         <section class="flex flex-col sm:flex-row gap-2.5">
             <input id="staff-search" type="search" placeholder="Search dishes (Amharic or English)…"
@@ -349,6 +381,45 @@
             staffSearch.addEventListener("input", renderItemsList);
             staffCategoryFilter.addEventListener("change", renderItemsList);
             refreshBtn.addEventListener("click", refreshItems);
+
+            const copyQrUrlBtn = document.getElementById("copy-qr-url-btn");
+            const printQrBtn = document.getElementById("print-qr-btn");
+            const menuQrUrlEl = document.getElementById("menu-qr-url");
+
+            if (copyQrUrlBtn && menuQrUrlEl) {
+                copyQrUrlBtn.addEventListener("click", async () => {
+                    const url = menuQrUrlEl.textContent.trim();
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        showBanner("Menu URL copied to clipboard.");
+                    } catch (err) {
+                        showBanner("Copy failed. URL: " + url, "error");
+                    }
+                });
+            }
+
+            if (printQrBtn) {
+                printQrBtn.addEventListener("click", () => {
+                    const qrSrc = document.getElementById("menu-qr-img").src;
+                    const menuUrl = menuQrUrlEl ? menuQrUrlEl.textContent.trim() : "";
+                    const w = window.open("", "_blank", "width=420,height=520");
+                    if (!w) {
+                        window.print();
+                        return;
+                    }
+                    w.document.write(`
+                        <!DOCTYPE html>
+                        <html><head><title>Menu QR Code</title></head>
+                        <body style="font-family:sans-serif;text-align:center;padding:32px;background:#fff;color:#0f0f1a;">
+                            <h2 style="margin:0 0 8px 0;">Digital Menu</h2>
+                            <p style="margin:0 0 20px 0;font-size:13px;color:#555;">Scan to view our menu</p>
+                            <img src="${qrSrc}" style="width:260px;height:260px;" onload="window.print()" />
+                            <p style="margin-top:16px;font-size:11px;color:#666;word-break:break-all;">${menuUrl}</p>
+                        </body></html>
+                    `);
+                    w.document.close();
+                });
+            }
 
             render();
         })();

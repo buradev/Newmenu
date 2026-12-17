@@ -77,22 +77,12 @@
     {% if site_setting.welcome_image %}
     <!-- Optional 4-Second Welcome Splash Overlay -->
     <div id="welcome-splash" class="fixed inset-0 z-50 flex flex-col justify-between bg-[#0f0f1a] transition-opacity duration-500" role="dialog" aria-modal="true" aria-label="Welcome Splash">
-        <div class="relative flex-1 w-full max-w-lg mx-auto overflow-hidden flex flex-col justify-between">
+        <div class="relative flex-1 w-full max-w-lg mx-auto overflow-hidden flex flex-col justify-end">
             <img src="{{ site_setting.welcome_image.url }}" alt="{{ site_setting.display_name }}" class="absolute inset-0 w-full h-full object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-b from-[#0f0f1a]/80 via-[#0f0f1a]/30 to-[#0f0f1a]/95"></div>
-
-            <!-- Top Bar with Skip Button -->
-            <div class="relative z-10 flex items-center justify-between px-5 pt-6">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#0f0f1a]/70 text-[#e8c9a0] border border-[#d4a574]/30 backdrop-blur-md">
-                    ✨ እንኳን በደህና መጡ • Welcome
-                </span>
-                <button id="skip-splash-btn" type="button" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1a1a2e]/85 hover:bg-[#222240] text-[#f5f0eb] border border-[#d4a574]/40 backdrop-blur-md transition">
-                    ዝለል / Skip →
-                </button>
-            </div>
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#0f0f1a]/20 to-[#0f0f1a]/90"></div>
 
             <!-- Center/Bottom Branding -->
-            <div class="relative z-10 px-6 pb-8 text-center">
+            <div class="relative z-10 px-6 pb-4 text-center">
                 {% if site_setting.logo %}
                 <img src="{{ site_setting.logo.url }}" alt="Logo" class="w-20 h-20 mx-auto mb-4 rounded-full object-cover ring-2 ring-[#d4a574] shadow-2xl" />
                 {% endif %}
@@ -102,6 +92,13 @@
                 <p class="mt-2 text-xs tracking-[0.18em] uppercase text-[#e8c9a0]">
                     ዲጂታል ሜኑ • Digital Menu Experience
                 </p>
+            </div>
+
+            <!-- Bottom-Right Skip Button -->
+            <div class="relative z-10 flex justify-end px-5 pb-4">
+                <button id="skip-splash-btn" type="button" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1a1a2e]/85 hover:bg-[#222240] text-[#f5f0eb] border border-[#d4a574]/40 backdrop-blur-md transition">
+                    Skip →
+                </button>
             </div>
 
             <!-- Bottom 4s Progress Bar -->
@@ -212,7 +209,7 @@
         </div>
 
         <!-- Menu Grid -->
-        <main class="px-4 flex-1">
+        <main class="px-2 flex-1">
             <div id="menu-grid" class="grid grid-cols-1 gap-3.5">
                 <!-- Cards rendered by JS -->
             </div>
@@ -250,7 +247,6 @@
                 <div id="modal-emoji-fallback" class="w-full h-full flex items-center justify-center text-6xl bg-gradient-to-br from-[#1a1a2e] via-[#222240] to-[#0f0f1a]">
                     🍽️
                 </div>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#1a1a2e] via-transparent to-black/40"></div>
 
                 <!-- Top Badges & Close -->
                 <div class="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2">
@@ -368,22 +364,18 @@
                     return `
                         <div class="w-full shrink-0 relative h-52 sm:h-56 cursor-pointer" data-special-index="${idx}">
                             ${imgHtml}
-                            <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/25 to-black/75"></div>
-                            <div class="absolute top-3.5 left-4 right-4 flex flex-col gap-1.5">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d4a574] text-[#0f0f1a] shadow">
-                                        ★ ልዩ • ★ Special
-                                    </span>
-                                    ${unavailableBadge}
+                            <div class="absolute top-3.5 left-4 right-4 flex items-start justify-between gap-2 bg-transparent">
+                                <div class="bg-transparent">
+                                    ${amTitle}
+                                    <div class="text-xs sm:text-sm font-semibold text-[#f5f0eb] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">${escapeHtml(item.name)}</div>
                                 </div>
-                                ${amTitle}
-                                <div class="text-xs sm:text-sm font-medium text-[#e8c9a0] drop-shadow">${escapeHtml(item.name)}</div>
+                                ${unavailableBadge}
                             </div>
                             <div class="absolute bottom-3.5 left-4 right-4 flex items-center justify-between">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#0f0f1a]/80 backdrop-blur-md border border-[#d4a574]/35 text-xs font-semibold text-[#e8c9a0]">
+                                <span class="px-2.5 py-1 rounded-lg bg-[#0f0f1a]/65 backdrop-blur-md border border-[#d4a574]/35 text-xs font-semibold text-[#e8c9a0]">
                                     ${formatPrice(item.price)}
                                 </span>
-                                <span class="text-[11px] text-[#f5f0eb]/85">ዝርዝር • Tap for details →</span>
+                                <span class="text-[11px] text-[#f5f0eb] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">ዝርዝር • Tap for details →</span>
                             </div>
                         </div>
                     `;
@@ -482,7 +474,7 @@
 
             // --- 3. Search, Category & Dietary Filtering ---
             let activeCategory = "all";
-            const activeTags = new Set();
+            let activeTag = null;
             let searchQuery = "";
 
             const searchToggleBtn = document.getElementById("search-toggle-btn");
@@ -537,22 +529,21 @@
             dietaryChips.forEach((chip) => {
                 chip.addEventListener("click", () => {
                     const tag = chip.dataset.tag;
-                    if (activeTags.has(tag)) {
-                        activeTags.delete(tag);
-                        chip.setAttribute("aria-pressed", "false");
-                        chip.className = "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1";
-                    } else {
-                        activeTags.add(tag);
-                        chip.setAttribute("aria-pressed", "true");
-                        chip.className = "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#2d6a4f] bg-[#2d6a4f] text-[#f5f0eb] transition-all flex items-center gap-1 shadow";
-                    }
+                    activeTag = activeTag === tag ? null : tag;
+                    dietaryChips.forEach((c) => {
+                        const isSelected = c.dataset.tag === activeTag;
+                        c.setAttribute("aria-pressed", String(isSelected));
+                        c.className = isSelected
+                            ? "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#2d6a4f] bg-[#2d6a4f] text-[#f5f0eb] transition-all flex items-center gap-1 shadow"
+                            : "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1";
+                    });
                     renderMenuGrid();
                 });
             });
 
             resetFiltersBtn.addEventListener("click", () => {
                 activeCategory = "all";
-                activeTags.clear();
+                activeTag = null;
                 searchQuery = "";
                 searchInput.value = "";
                 searchClearBtn.classList.add("hidden");
@@ -574,11 +565,9 @@
                     if (activeCategory !== "all" && item.category !== activeCategory) {
                         return false;
                     }
-                    if (activeTags.size > 0) {
+                    if (activeTag) {
                         const itemTags = new Set(item.tags || []);
-                        for (const req of activeTags) {
-                            if (!itemTags.has(req)) return false;
-                        }
+                        if (!itemTags.has(activeTag)) return false;
                     }
                     if (searchQuery) {
                         const haystack = [
@@ -620,10 +609,6 @@
                         ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/90 text-red-200 border border-red-400/40">ዛሬ አይገኝም • Unavailable Today</span>`
                         : "";
 
-                    const specialBadge = item.is_todays_special
-                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d4a574]/20 text-[#e8c9a0] border border-[#d4a574]/40">★ Special</span>`
-                        : "";
-
                     const shortDesc = item.description || item.description_amharic || "";
 
                     return `
@@ -647,7 +632,6 @@
                                 </div>
                                 <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
                                     ${unavailableBadge}
-                                    ${specialBadge}
                                     ${tagsHtml}
                                 </div>
                             </div>

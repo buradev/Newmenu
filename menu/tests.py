@@ -242,3 +242,36 @@ class DigitalMenuTests(TestCase):
                 self.assertEqual(item_resp.status_code, 302)
                 item.refresh_from_db()
                 self.assertTrue(bool(item.image))
+
+    def test_staff_qr_code_endpoint(self):
+        qr_url = reverse("staff_menu_qr")
+
+        # Unauthenticated redirects to login
+        anon_resp = self.client.get(qr_url)
+        self.assertEqual(anon_resp.status_code, 302)
+        self.assertIn("/staff/login/", anon_resp["Location"])
+
+        # Staff user receives valid PNG QR code
+        self.client.force_login(self.staff_user)
+        resp = self.client.get(qr_url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "image/png")
+        self.assertTrue(resp.content.startswith(b"\x89PNG"))
+
+        dl_resp = self.client.get(f"{qr_url}?download=1")
+        self.assertEqual(dl_resp.status_code, 200)
+        self.assertIn("attachment", dl_resp["Content-Disposition"])
+
+    def test_customer_menu_ui_updates(self):
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                setting = SiteSetting.get_solo()
+                setting.welcome_image = make_test_png("welcome.png")
+                setting.save()
+
+                resp = self.client.get(reverse("customer_menu"))
+                self.assertEqual(resp.status_code, 200)
+                self.assertContains(resp, "Skip →")
+                self.assertNotContains(resp, "ዝለል / Skip")
+                self.assertNotContains(resp, "እንኳን በደህና መጡ")
+                self.assertContains(resp, 'class="px-2 flex-1"')

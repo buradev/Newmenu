@@ -1,9 +1,13 @@
+import io
 from functools import wraps
 
+import qrcode
 from django.contrib.auth import authenticate, login, logout
 from django.db import transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -102,8 +106,30 @@ def staff_dashboard_view(request):
         "menu_items_data": MenuItemSerializer(active_items, many=True).data,
         "max_specials": MenuItem.MAX_TODAYS_SPECIALS,
         "today_date": timezone.localdate().isoformat(),
+        "menu_url": request.build_absolute_uri(reverse("customer_menu")),
     }
     return render(request, "menu/staff_dashboard.html", context)
+
+
+@staff_required
+def staff_menu_qr_view(request):
+    menu_url = request.build_absolute_uri(reverse("customer_menu"))
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=3,
+    )
+    qr.add_data(menu_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#0f0f1a", back_color="#ffffff")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    response = HttpResponse(buf.getvalue(), content_type="image/png")
+    if request.GET.get("download") in ("1", "true", "yes"):
+        response["Content-Disposition"] = 'attachment; filename="digital-menu-qr.png"'
+    return response
 
 
 class SiteSettingAPIView(APIView):
