@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -167,8 +168,9 @@ class MenuItem(models.Model):
     def resolved_image_url(self) -> str:
         if self.image:
             try:
-                return self.image.url
-            except ValueError:
+                if getattr(settings, "USE_CLOUDINARY", False) or self.image.storage.exists(self.image.name):
+                    return self.image.url
+            except Exception:
                 pass
         return self.image_url or ""
 
