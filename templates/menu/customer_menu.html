@@ -189,12 +189,19 @@
 
         <!-- Dietary Filter Chips -->
         <section class="pt-3" aria-label="Dietary Filters">
-            <div id="dietary-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-1">
+            <div id="dietary-chips" class="flex flex-wrap items-center gap-1.5 px-4 pb-1">
+                <button type="button"
+                    data-tag="all"
+                    aria-pressed="true"
+                    class="dietary-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#2d6a4f] bg-[#2d6a4f] text-[#f5f0eb] transition-all flex items-center gap-1 shadow">
+                    <span>✨</span>
+                    <span>ሁሉም / All</span>
+                </button>
                 {% for tag in dietary_tags %}
                 <button type="button"
                     data-tag="{{ tag.key }}"
                     aria-pressed="false"
-                    class="dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1">
+                    class="dietary-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1">
                     <span>{{ tag.emoji }}</span>
                     <span>{{ tag.am }} / {{ tag.en }}</span>
                 </button>
@@ -356,7 +363,7 @@
                         ? `<img src="${escapeHtml(item.resolved_image_url)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
                         : `<div class="w-full h-full flex items-center justify-center text-6xl bg-gradient-to-br from-[#222240] via-[#1a1a2e] to-[#0f0f1a]">${escapeHtml(item.category_emoji || "🍽️")}</div>`;
 
-                    const amTitle = item.name_amharic ? `<div class="font-display text-sm sm:text-base font-semibold text-[#f5f0eb] leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">${escapeHtml(item.name_amharic)}</div>` : "";
+                    const amTitle = item.name_amharic ? `<div class="font-display text-sm sm:text-base font-semibold text-[#f5f0eb] leading-snug">${escapeHtml(item.name_amharic)}</div>` : "";
                     const unavailableBadge = item.is_unavailable_today
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/90 text-red-200 border border-red-400/40">ዛሬ አይገኝም • Unavailable Today</span>`
                         : "";
@@ -364,15 +371,15 @@
                     return `
                         <div class="w-full shrink-0 relative h-52 sm:h-56 cursor-pointer" data-special-index="${idx}">
                             ${imgHtml}
-                            <div class="absolute top-3 left-3.5 right-3.5 flex items-start justify-between gap-2 bg-transparent">
-                                <div class="bg-transparent">
+                            <div class="absolute top-3 left-3.5 right-3.5 flex items-start justify-between gap-2">
+                                <div class="inline-block px-3 py-1.5 rounded-xl bg-[#0f0f1a]/50 backdrop-blur-md border border-[#d4a574]/25 shadow-sm">
                                     ${amTitle}
-                                    <div class="text-[11px] sm:text-xs font-medium text-[#f5f0eb]/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">${escapeHtml(item.name)}</div>
+                                    <div class="text-[11px] sm:text-xs font-medium text-[#e8c9a0]">${escapeHtml(item.name)}</div>
                                 </div>
                                 ${unavailableBadge}
                             </div>
-                            <div class="absolute bottom-3 right-3.5 flex items-center justify-end bg-transparent">
-                                <span class="text-[11px] text-[#f5f0eb] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">ዝርዝር • Tap for details →</span>
+                            <div class="absolute bottom-3 right-3.5 flex items-center justify-end">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-[#0f0f1a]/45 backdrop-blur-md border border-[#d4a574]/20 text-[11px] text-[#e8c9a0]">ዝርዝር • Tap for details →</span>
                             </div>
                         </div>
                     `;
@@ -523,17 +530,26 @@
                 });
             });
 
+            function syncDietaryChipStyles() {
+                const target = activeTag || "all";
+                dietaryChips.forEach((c) => {
+                    const isSelected = c.dataset.tag === target;
+                    c.setAttribute("aria-pressed", String(isSelected));
+                    c.className = isSelected
+                        ? "dietary-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[#2d6a4f] bg-[#2d6a4f] text-[#f5f0eb] transition-all flex items-center gap-1 shadow"
+                        : "dietary-chip shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1";
+                });
+            }
+
             dietaryChips.forEach((chip) => {
                 chip.addEventListener("click", () => {
                     const tag = chip.dataset.tag;
-                    activeTag = activeTag === tag ? null : tag;
-                    dietaryChips.forEach((c) => {
-                        const isSelected = c.dataset.tag === activeTag;
-                        c.setAttribute("aria-pressed", String(isSelected));
-                        c.className = isSelected
-                            ? "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#2d6a4f] bg-[#2d6a4f] text-[#f5f0eb] transition-all flex items-center gap-1 shadow"
-                            : "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1";
-                    });
+                    if (tag === "all") {
+                        activeTag = null;
+                    } else {
+                        activeTag = activeTag === tag ? null : tag;
+                    }
+                    syncDietaryChipStyles();
                     renderMenuGrid();
                 });
             });
@@ -549,10 +565,7 @@
                         ? "category-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 bg-[#d4a574] text-[#0f0f1a] border-[#d4a574] shadow-md"
                         : "category-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-medium border transition-all flex items-center gap-1.5 bg-[#1a1a2e] text-[#f5f0eb] border-[#d4a574]/20 hover:bg-[#222240]";
                 });
-                dietaryChips.forEach((chip) => {
-                    chip.setAttribute("aria-pressed", "false");
-                    chip.className = "dietary-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border border-[#d4a574]/20 bg-[#1a1a2e] text-[#b0a89e] hover:bg-[#222240] hover:text-[#f5f0eb] transition-all flex items-center gap-1";
-                });
+                syncDietaryChipStyles();
                 resultsLabel.textContent = "ሁሉም ምግቦች • All Dishes";
                 renderMenuGrid();
             });
