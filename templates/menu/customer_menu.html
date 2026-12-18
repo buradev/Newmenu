@@ -362,8 +362,8 @@
 
                     const hasAm = Boolean((item.name_amharic || "").trim());
                     const carouselTitleHtml = hasAm
-                        ? `<div class="font-display text-base sm:text-lg font-bold text-[#f5f0eb] leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">${escapeHtml(item.name_amharic)}</div><div class="text-xs font-medium text-[#e8c9a0] drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">${escapeHtml(item.name)}</div>`
-                        : `<div class="font-display text-lg sm:text-xl font-bold text-[#f5f0eb] leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">${escapeHtml(item.name)}</div>`;
+                        ? `<div class="font-display text-xs sm:text-sm font-bold text-[#f5f0eb] leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">${escapeHtml(item.name_amharic)}</div><div class="text-[11px] font-medium text-[#e8c9a0] drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">${escapeHtml(item.name)}</div>`
+                        : `<div class="font-display text-xs sm:text-sm font-bold text-[#f5f0eb] leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">${escapeHtml(item.name)}</div>`;
                     const unavailableBadge = item.is_unavailable_today
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/90 text-red-200 border border-red-400/40">Unavailable Today</span>`
                         : "";
